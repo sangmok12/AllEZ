@@ -40,6 +40,11 @@ public class UsageController {
                 || request.source() == null || request.postingId() == null)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing posting context");
         }
+        if ("coupang_ad_click".equals(request.eventType()) &&
+                (!java.util.List.of("jobs", "part_time").contains(request.category())
+                || request.adBannerId() == null || !java.util.List.of(1048386, 1048387).contains(request.adBannerId()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid advertising context");
+        }
         Map<String, Object> event = new LinkedHashMap<>();
         event.put("event_id", request.eventId());
         event.put("visitor_id", request.visitorId());
@@ -75,6 +80,7 @@ public class UsageController {
             event.put("source", request.source());
             event.put("posting_id", request.postingId());
         }
+        if ("coupang_ad_click".equals(request.eventType())) event.put("ad_banner_id", request.adBannerId());
         return event;
     }
 }

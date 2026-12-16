@@ -15,7 +15,24 @@ class UsageControllerTest {
     private UsageEventRequest request(String type, String category, Instant at, UUID searchId,
                                       String source, String posting, JobSearchRequest criteria) {
         return new UsageEventRequest(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                category, type, at, searchId, source, posting, criteria);
+                category, type, at, searchId, source, posting, criteria, null);
+    }
+
+    @Test void adClicksRequireAKnownBannerAndNeverBecomePostingClicks() {
+        for (int banner : List.of(1048386, 1048387)) {
+            var request = new UsageEventRequest(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                    "part_time", "coupang_ad_click", now, null, null, null, null, banner);
+            assertThat(UsageController.event(request, now)).containsEntry("ad_banner_id", banner)
+                    .containsEntry("event_type", "coupang_ad_click").doesNotContainKeys("source", "posting_id", "search_criteria");
+        }
+        for (Integer banner : new Integer[]{null, 123}) {
+            var invalid = new UsageEventRequest(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                    "jobs", "coupang_ad_click", now, null, null, null, null, banner);
+            assertThatThrownBy(() -> UsageController.event(invalid, now)).isInstanceOf(ResponseStatusException.class);
+        }
+        var invalidCategory = new UsageEventRequest(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                "homes", "coupang_ad_click", now, null, null, null, null, 1048386);
+        assertThatThrownBy(() -> UsageController.event(invalidCategory, now)).isInstanceOf(ResponseStatusException.class);
     }
 
     @Test void preservesCategoryAndAnonymousContextForAllThreeSections() {
