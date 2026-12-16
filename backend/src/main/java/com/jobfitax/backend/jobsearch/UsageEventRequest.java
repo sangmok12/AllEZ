@@ -11,10 +11,11 @@ public record UsageEventRequest(
         @NotNull UUID visitorId,
         @NotNull UUID sessionId,
         @NotNull @Pattern(regexp = "jobs|part_time|homes") String category,
-        @NotNull @Pattern(regexp = "page_view|search_click|search_cancel|posting_click") String eventType,
+        @NotNull @Pattern(regexp = "page_view|search_click|search_cancel|posting_click|coupang_ad_click") String eventType,
         @NotNull Instant occurredAt,
         UUID searchId,
         @Pattern(regexp = "JOBKOREA|SARAMIN|ALBAMON|ALBAHEAVEN|ZIGBANG|DABANG|NAVER") String source,
         @Size(max = 100) @Pattern(regexp = "[A-Za-z0-9_-]+") String postingId,
-        JobSearchRequest criteria
+        JobSearchRequest criteria,
+        Integer adBannerId
 ) {}
