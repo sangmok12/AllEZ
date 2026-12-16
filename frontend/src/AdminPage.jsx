@@ -5,7 +5,7 @@ import './AdminPage.css'
 import { savedToken, saveToken, savedUsername, saveUsername, keepLoginPreference, saveKeepLoginPreference } from './adminPreferences'
 
 const CATEGORIES = { all: '전체', jobs: '채용', part_time: '알바', homes: '부동산' }
-const METRICS = [['visitors', '순방문자', '같은 브라우저 중복 제외'], ['visits', '방문 횟수', '30분 미활동 후 새 방문'], ['searches', '검색 실행', '추가조회·재시도 제외'], ['clicks', '공고 클릭', '원문을 연 횟수']]
+const METRICS = [['visitors', '순방문자', '같은 브라우저 중복 제외'], ['visits', '방문 횟수', '30분 미활동 후 새 방문'], ['searches', '검색 실행', '추가조회·재시도 제외'], ['clicks', '공고 클릭', '원문을 연 횟수'], ['ad_clicks', '쿠팡 광고 클릭', '사이트에서 감지한 클릭 횟수']]
 const CAREERS = { NEWCOMER: '신입', EXPERIENCED: '경력', NO_PREFERENCE: '경력무관' }
 const EDUCATIONS = { NO_PREFERENCE: '학력무관', HIGH_SCHOOL: '고졸↑', COLLEGE: '전문대졸↑', UNIVERSITY: '대졸↑', MASTER: '석사↑', DOCTOR: '박사' }
 const EMPLOYMENTS = { PERMANENT: '정규직', CONTRACT: '계약직', INTERN: '인턴', DISPATCH: '파견', FREELANCE: '프리랜서', PART_TIME: '아르바이트' }
@@ -145,7 +145,7 @@ export default function AdminPage() {
   }
 
   const pages = Math.max(1, Math.ceil((report?.historyTotal || 0) / 25))
-  const maxDaily = Math.max(1, ...(report?.daily || []).flatMap(d => [d.visitors, d.searches, d.clicks]))
+  const maxDaily = Math.max(1, ...(report?.daily || []).flatMap(d => [d.visitors, d.searches, d.clicks, d.ad_clicks ?? 0]))
 
   return <div className="admin-shell">
     <header className="admin-header">
@@ -177,12 +177,13 @@ export default function AdminPage() {
       {error && <p className="admin-error" role="alert">{error}</p>}
       {busy && <p className="admin-loading" role="status">통계를 불러오는 중입니다. 서버 준비에 시간이 걸릴 수 있습니다.</p>}
       {report && <div aria-busy={busy} className={busy ? 'admin-report refreshing' : 'admin-report'}>
-        <div className="admin-metrics">{METRICS.map(([key,label,hint]) => <section className="admin-metric" key={key}><span>{label}</span><strong>{Number(report.totals[key]).toLocaleString()}</strong><small>{hint}</small></section>)}</div>
+        <div className="admin-metrics">{METRICS.map(([key,label,hint]) => <section className="admin-metric" key={key}><span>{label}</span><strong>{Number(report.totals[key] ?? 0).toLocaleString()}</strong><small>{hint}</small></section>)}</div>
+        <p className="admin-note">쿠팡 광고 클릭은 적용 이후 수집한 브라우저 감지 횟수이며, 쿠팡의 인정 클릭·구매·수익과는 다를 수 있습니다.</p>
         <p className="admin-note">한국 시간 기준 · 순방문자는 브라우저 기준 추정치입니다. 전체는 분야 간 중복을 제거하므로 분야별 합계와 다를 수 있습니다.</p>
-        <section className="admin-panel"><h2>분야별 현황</h2><div className="admin-table-scroll"><table><thead><tr><th>분야</th>{METRICS.map(([key,label]) => <th key={key}>{label}</th>)}</tr></thead><tbody>{report.categories.slice().sort((a, b) => ['jobs','part_time','homes'].indexOf(a.category) - ['jobs','part_time','homes'].indexOf(b.category)).filter(c => filters.category === 'all' || c.category === filters.category).map(c => <tr key={c.category}><th>{CATEGORIES[c.category]}</th>{METRICS.map(([key]) => <td key={key}>{Number(c[key]).toLocaleString()}</td>)}</tr>)}</tbody></table></div></section>
-        <section className="admin-panel"><div className="admin-panel-heading"><h2>일별 추이</h2><div className="admin-legend"><span>방문자</span><span>검색</span><span>공고 클릭</span></div></div>
-          <div className="admin-chart">{report.daily.map(day => <div className="admin-day" key={day.day}><div className="admin-bars">{['visitors','searches','clicks'].map(key => <div key={key} className={'admin-bar ' + key} style={{ height: (Number(day[key]) / maxDaily * 100) + '%' }} title={day.day + ' ' + key + ': ' + day[key]} />)}</div><small>{day.day.slice(5)}</small></div>)}</div>
-          <details className="admin-daily-details"><summary>일별 수치 보기</summary><div className="admin-table-scroll"><table><thead><tr><th>날짜</th>{METRICS.map(([key,label]) => <th key={key}>{label}</th>)}</tr></thead><tbody>{report.daily.map(day => <tr key={day.day}><th>{day.day}</th>{METRICS.map(([key]) => <td key={key}>{day[key]}</td>)}</tr>)}</tbody></table></div></details>
+        <section className="admin-panel"><h2>분야별 현황</h2><div className="admin-table-scroll"><table><thead><tr><th>분야</th>{METRICS.map(([key,label]) => <th key={key}>{label}</th>)}</tr></thead><tbody>{report.categories.slice().sort((a, b) => ['jobs','part_time','homes'].indexOf(a.category) - ['jobs','part_time','homes'].indexOf(b.category)).filter(c => filters.category === 'all' || c.category === filters.category).map(c => <tr key={c.category}><th>{CATEGORIES[c.category]}</th>{METRICS.map(([key]) => <td key={key}>{Number(c[key] ?? 0).toLocaleString()}</td>)}</tr>)}</tbody></table></div></section>
+        <section className="admin-panel"><div className="admin-panel-heading"><h2>일별 추이</h2><div className="admin-legend"><span>방문자</span><span>검색</span><span>공고 클릭</span><span>쿠팡 광고</span></div></div>
+          <div className="admin-chart">{report.daily.map(day => <div className="admin-day" key={day.day}><div className="admin-bars">{['visitors','searches','clicks','ad_clicks'].map(key => <div key={key} className={'admin-bar ' + key} style={{ height: (Number(day[key] ?? 0) / maxDaily * 100) + '%' }} title={day.day + ' ' + key + ': ' + (day[key] ?? 0)} />)}</div><small>{day.day.slice(5)}</small></div>)}</div>
+          <details className="admin-daily-details"><summary>일별 수치 보기</summary><div className="admin-table-scroll"><table><thead><tr><th>날짜</th>{METRICS.map(([key,label]) => <th key={key}>{label}</th>)}</tr></thead><tbody>{report.daily.map(day => <tr key={day.day}><th>{day.day}</th>{METRICS.map(([key]) => <td key={key}>{Number(day[key] ?? 0).toLocaleString()}</td>)}</tr>)}</tbody></table></div></details>
         </section>
         <section className="admin-panel"><div className="admin-panel-heading"><h2>검색 기록</h2><span>{Number(report.historyTotal).toLocaleString()}건</span></div><p className="admin-note">결과 건수는 검색 시작 시 원본 사이트의 합계입니다. 이전 기록은 수집 건수로 표시됩니다.</p>
           <div className="admin-table-scroll"><table className="admin-history"><thead><tr><th>검색 시각</th><th>분야</th><th>검색어·조건</th><th>결과</th><th>상태</th></tr></thead><tbody>{report.history.map(row => <tr key={row.event_id}><td>{timeLabel(row.occurred_at)}</td><td>{CATEGORIES[row.category]}</td><td><b>{row.search_criteria?.keyword || '검색어 없음'}</b><small>{conditionText(row.search_criteria, neighborhoodNames)}</small></td><td>{['cancelled','failure','partial_failure','range_exceeded'].includes(row.outcome) || row.returned_count == null ? '—' : (row.source_total_count ?? row.returned_count) + '개'}</td><td><span className={'admin-outcome ' + (row.outcome || 'pending')} title={['failure','partial_failure'].includes(row.outcome) ? row.error_message || undefined : undefined}>{{ success:'성공', partial_failure:'일부 실패', failure:'오류', range_exceeded:'검색범위초과', empty:'검색결과 0건', cancelled:'검색 취소' }[row.outcome] || (row.category === 'part_time' ? '결과 기록 없음' : '결과 미수신')}</span>{['failure','partial_failure'].includes(row.outcome) && row.error_message && <small>{row.error_message}</small>}</td></tr>)}</tbody></table></div>

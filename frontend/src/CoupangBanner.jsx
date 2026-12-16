@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { recordAdClick } from './adCooldown'
+import { trackCoupangAdClick } from './usageAnalytics'
 import './CoupangBanner.css'
 
 const DESKTOP = { id: 1048386, width: 728, height: 90 }
@@ -13,9 +14,10 @@ function bannerDocument(banner) {
 
 const DOCUMENTS = { [DESKTOP.id]: bannerDocument(DESKTOP), [MOBILE.id]: bannerDocument(MOBILE) }
 
-export default function CoupangBanner() {
+export default function CoupangBanner({ category }) {
   const container = useRef(null)
   const frame = useRef(null)
+  const trackedClick = useRef(false)
   const [availableWidth, setAvailableWidth] = useState(0)
 
   useEffect(() => {
@@ -30,11 +32,14 @@ export default function CoupangBanner() {
   useEffect(() => {
     const clicked = (event) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return
-      if (event.data?.type === 'allez:coupang-ad-clicked' && event.data.bannerId === banner.id) recordAdClick()
+      if (event.data?.type !== 'allez:coupang-ad-clicked' || event.data.bannerId !== banner.id || trackedClick.current) return
+      trackedClick.current = true
+      try { trackCoupangAdClick(category, banner.id) }
+      finally { recordAdClick() }
     }
     window.addEventListener('message', clicked)
     return () => window.removeEventListener('message', clicked)
-  }, [banner.id])
+  }, [banner.id, category])
 
   return (
     <aside className="coupang-ad" aria-label="쿠팡 파트너스 광고" ref={container}>

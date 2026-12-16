@@ -80,3 +80,8 @@ export function trackSearchCancelled(criteria, category = 'jobs') {
   const context = visitorId && sessionId ? { visitorId, sessionId } : analyticsContext(category)
   emit(category, 'search_cancel', context, { searchId, criteria: filters })
 }
+
+export function trackCoupangAdClick(category, adBannerId) {
+  if (!['jobs', 'part_time'].includes(category) || ![1048386, 1048387].includes(adBannerId)) return
+  emit(category, 'coupang_ad_click', analyticsContext(category), { adBannerId })
+}
