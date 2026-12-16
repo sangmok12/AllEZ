@@ -283,7 +283,7 @@ function JobSearch({ partTime = false }) {
 
       {searchConfirmation && <LargeSearchDialog estimate={searchConfirmation} onDecision={decideSearch} />}
 
-      {!hideAds && showSearchAd && <SearchAdDialog onClose={() => setShowSearchAd(false)} />}
+      {!hideAds && showSearchAd && <SearchAdDialog category={category} onClose={() => setShowSearchAd(false)} />}
 
       {result && (
         <section className="search-results">
